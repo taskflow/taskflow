@@ -557,8 +557,11 @@ class NonblockingNotifier {
   // 2. kNotSignaled (this) -> in-stack -> kSignaled -> unwait
   void _park(Waiter* w) {
     unsigned target = Waiter::kNotSignaled;
-    if(w->state.compare_exchange_strong(target, Waiter::kWaiting, std::memory_order_relaxed
-                                                                , std::memory_order_relaxed)) {
+    // seq_cst needed here and in _unpark for weakly ordered CPUs (e.g. aarch64),
+    // otherwise the notifier can miss this waiter and skip the wake-up while this
+    // thread still sees kWaiting and sleeps for good. I.e. a lost wake-up.
+    if(w->state.compare_exchange_strong(target, Waiter::kWaiting, std::memory_order_seq_cst
+                                                                , std::memory_order_seq_cst)) {
       w->state.wait(Waiter::kWaiting, std::memory_order_relaxed);
     }
     //std::unique_lock<std::mutex> lock(w->mu);
@@ -576,7 +579,8 @@ class NonblockingNotifier {
       // We only notify if the other is waiting - this is why we use tri-state
       // variable instead of binary-state variable (i.e., atomic_flag)
       // Performance is about 0.1% faster
-      if(w->state.exchange(Waiter::kSignaled, std::memory_order_relaxed) == Waiter::kWaiting) {
+      // seq_cst, not relaxed: see _park.
+      if(w->state.exchange(Waiter::kSignaled, std::memory_order_seq_cst) == Waiter::kWaiting) {
         w->state.notify_one();
       }
       //unsigned state;
