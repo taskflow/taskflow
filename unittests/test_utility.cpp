@@ -2,6 +2,9 @@
 
 #include <doctest.h>
 
+#include <memory>
+#include <stdexcept>
+
 #include <taskflow/utility/traits.hpp>
 //#include <taskflow/utility/object_pool.hpp>
 #include <taskflow/utility/small_vector.hpp>
@@ -180,6 +183,86 @@ TEST_CASE("SmallVector" * doctest::timeout(300)) {
       }
       tf::SmallVector<int> vec2(vec1);
       REQUIRE(vec1 == vec2);
+    }
+  }
+
+  //SUBCASE("assign_exception_safety")
+  {
+    struct AssignState {
+      int live_count = 0;
+      int copy_count = 0;
+      int throw_on_copy = -1;
+      int invalid_dtors = 0;
+    };
+
+    struct ThrowingObj {
+      enum : int { MAGIC = 0x5A5A5A5A };
+
+      AssignState* state;
+      int tag;
+      std::unique_ptr<int> ptr;
+
+      explicit ThrowingObj(AssignState* s)
+        : state(s), tag(MAGIC), ptr(std::make_unique<int>(42)) {
+        ++state->live_count;
+      }
+
+      ThrowingObj(const ThrowingObj& other) : state(other.state) {
+        if (++state->copy_count == state->throw_on_copy) {
+          throw std::runtime_error("copy failed");
+        }
+        tag = MAGIC;
+        ptr = std::make_unique<int>(*other.ptr);
+        ++state->live_count;
+      }
+
+      ThrowingObj& operator=(const ThrowingObj& other) {
+        if (this != &other) {
+          if (++other.state->copy_count == other.state->throw_on_copy) {
+            throw std::runtime_error("assign failed");
+          }
+          state = other.state;
+          ptr = std::make_unique<int>(*other.ptr);
+        }
+        return *this;
+      }
+
+      ~ThrowingObj() {
+        if (tag != MAGIC) {
+          ++state->invalid_dtors;
+        }
+        tag = 0;
+        --state->live_count;
+      }
+    };
+
+    for (size_t count : {size_t{4}, size_t{8}}) {
+      AssignState state;
+
+      {
+        ThrowingObj proto(&state);
+        tf::SmallVector<ThrowingObj, 4> vec;
+        vec.assign(2, proto);
+        REQUIRE(vec.size() == 2);
+        REQUIRE(state.live_count == 3);
+
+        state.copy_count = 0;
+        state.throw_on_copy = 2;
+        REQUIRE_THROWS_AS(vec.assign(count, proto), std::runtime_error);
+        REQUIRE(vec.empty());
+        REQUIRE(vec.size() == 0);
+        REQUIRE(state.live_count == 1);
+        REQUIRE(state.invalid_dtors == 0);
+
+        // Vector remains reusable after failed assign.
+        state.throw_on_copy = -1;
+        vec.assign(count, proto);
+        REQUIRE(vec.size() == count);
+        REQUIRE(state.live_count == static_cast<int>(count) + 1);
+      }
+
+      REQUIRE(state.live_count == 0);
+      REQUIRE(state.invalid_dtors == 0);
     }
   }
 }

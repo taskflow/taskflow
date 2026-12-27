@@ -487,8 +487,8 @@ public:
     clear();
     if (this->capacity() < NumElts)
       this->grow(NumElts);
+    std::uninitialized_fill(this->begin(), this->begin()+NumElts, Elt);
     this->setEnd(this->begin()+NumElts);
-    std::uninitialized_fill(this->begin(), this->end(), Elt);
   }
 
   void assign(std::initializer_list<T> IL) {
