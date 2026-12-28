@@ -1028,3 +1028,61 @@ TEST_CASE("FindIf.SilentAsync.7threads" * doctest::timeout(300)) {
 TEST_CASE("FindIf.SilentAsync.8threads" * doctest::timeout(300)) {
   silent_dependent_async(8);
 }
+
+// ----------------------------------------------------------------------------
+// min_element / max_element must return the first equivalent element
+// ----------------------------------------------------------------------------
+
+template <typename P>
+void test_min_max_element_first_occurrence(unsigned W) {
+
+  tf::Executor executor(W);
+
+  std::vector<std::vector<int>> inputs = {
+    {2, 1, 1}, {2, 1, 3, 1, 3}, {1, 1, 1, 1, 1, 1, 1}, {3, 3, 3, 3, 3}
+  };
+
+  for(size_t n : {10, 101, 1000}) {
+    std::vector<int> v(n);
+    for(auto& i : v) {
+      i = rand() % 4;
+    }
+    inputs.push_back(std::move(v));
+  }
+
+  for(auto& v : inputs) {
+    for(size_t c : {0, 1, 2, 3, 7}) {
+      tf::Taskflow taskflow;
+      auto lo = v.end(), hi = v.end();
+      taskflow.min_element(v.begin(), v.end(), lo, std::less<int>{}, P(c));
+      taskflow.max_element(v.begin(), v.end(), hi, std::less<int>{}, P(c));
+
+      auto expected_lo = std::min_element(v.begin(), v.end());
+      auto expected_hi = std::max_element(v.begin(), v.end());
+
+      for(int r = 0; r < 50; r++) {
+        executor.run(taskflow).wait();
+        REQUIRE(lo == expected_lo);
+        REQUIRE(hi == expected_hi);
+      }
+    }
+  }
+}
+
+TEST_CASE("min_max_element.FirstOccurrence.StaticPartitioner" * doctest::timeout(300)) {
+  for(unsigned w : {2, 4, 8}) {
+    test_min_max_element_first_occurrence<tf::StaticPartitioner<>>(w);
+  }
+}
+
+TEST_CASE("min_max_element.FirstOccurrence.GuidedPartitioner" * doctest::timeout(300)) {
+  for(unsigned w : {2, 4, 8}) {
+    test_min_max_element_first_occurrence<tf::GuidedPartitioner<>>(w);
+  }
+}
+
+TEST_CASE("min_max_element.FirstOccurrence.DynamicPartitioner" * doctest::timeout(300)) {
+  for(unsigned w : {2, 4, 8}) {
+    test_min_max_element_first_occurrence<tf::DynamicPartitioner<>>(w);
+  }
+}
