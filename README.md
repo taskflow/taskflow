@@ -231,7 +231,7 @@ run_once.get();
 executor.run_n(taskflow, 4);
 
 // runs the taskflow five times
-executor.run_until(taskflow, [counter=5](){ return --counter == 0; });
+executor.run_until(taskflow, [counter=5]() mutable { return counter-- == 0; });
 
 // blocks the executor until all submitted taskflows complete
 executor.wait_for_all();
