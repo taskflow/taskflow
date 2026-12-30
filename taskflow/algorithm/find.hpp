@@ -219,6 +219,7 @@ auto make_min_element_task(B first, E last, T& result, C comp, P part = P()) {
     }
     
     auto mutex = std::make_shared<std::mutex>();
+    auto result_pos = std::make_shared<size_t>(0);
     
     // initialize the result to the first element
     result = beg++;
@@ -238,19 +239,23 @@ auto make_min_element_task(B first, E last, T& result, C comp, P part = P()) {
 
           if(N - curr_b == 1) {
             std::lock_guard<std::mutex> lock(*mutex);
-            if(comp(*beg, *result)) {
+            if(comp(*beg, *result) ||
+               (!comp(*result, *beg) && curr_b+1 < *result_pos)) {
               result = beg;
+              *result_pos = curr_b+1;
             }
             return;
           }
 
           auto beg1 = beg++;
           auto beg2 = beg++;
-          T smallest = comp(*beg1, *beg2) ? beg1 : beg2;
+          bool second = comp(*beg2, *beg1);
+          T smallest = second ? beg2 : beg1;
+          size_t smallest_pos = curr_b+1+second;
         
           // loop reduce
           part.loop(N, W, curr_b, chunk_size,
-            [=, &smallest, prev_e=curr_b+2](size_t part_b, size_t part_e) mutable {
+            [=, &smallest, &smallest_pos, prev_e=curr_b+2](size_t part_b, size_t part_e) mutable {
 
               if(part_b > prev_e) {
                 std::advance(beg, part_b - prev_e);
@@ -262,6 +267,7 @@ auto make_min_element_task(B first, E last, T& result, C comp, P part = P()) {
               for(size_t x=part_b; x<part_e; x++, beg++) {
                 if(comp(*beg, *smallest)) {
                   smallest = beg;
+                  smallest_pos = x+1;
                 }
               }
               prev_e = part_e;
@@ -270,8 +276,10 @@ auto make_min_element_task(B first, E last, T& result, C comp, P part = P()) {
           
           // final reduce
           std::lock_guard<std::mutex> lock(*mutex);
-          if(comp(*smallest, *result)) {
+          if(comp(*smallest, *result) ||
+             (!comp(*result, *smallest) && smallest_pos < *result_pos)) {
             result = smallest;
+            *result_pos = smallest_pos;
           }
         });
         
@@ -296,8 +304,10 @@ auto make_min_element_task(B first, E last, T& result, C comp, P part = P()) {
 
           if(N - s0 == 1) {
             std::lock_guard<std::mutex> lock(*mutex);
-            if(comp(*beg, *result)) {
+            if(comp(*beg, *result) ||
+               (!comp(*result, *beg) && s0+1 < *result_pos)) {
               result = beg;
+              *result_pos = s0+1;
             }
             return;
           }
@@ -305,15 +315,18 @@ auto make_min_element_task(B first, E last, T& result, C comp, P part = P()) {
           auto beg1 = beg++;
           auto beg2 = beg++;
 
-          T smallest = comp(*beg1, *beg2) ? beg1 : beg2;
+          bool second = comp(*beg2, *beg1);
+          T smallest = second ? beg2 : beg1;
+          size_t smallest_pos = s0+1+second;
           
           // loop reduce
           part.loop(N, W, *next, 
-            [=, &smallest, prev_e=s0+2](size_t part_b, size_t part_e) mutable {
+            [=, &smallest, &smallest_pos, prev_e=s0+2](size_t part_b, size_t part_e) mutable {
               std::advance(beg, part_b - prev_e);
               for(size_t x=part_b; x<part_e; x++, beg++) {
                 if(comp(*beg, *smallest)) {
                   smallest = beg;
+                  smallest_pos = x+1;
                 }
               }
               prev_e = part_e;
@@ -322,8 +335,10 @@ auto make_min_element_task(B first, E last, T& result, C comp, P part = P()) {
           
           // final reduce
           std::lock_guard<std::mutex> lock(*mutex);
-          if(comp(*smallest, *result)) {
+          if(comp(*smallest, *result) ||
+             (!comp(*result, *smallest) && smallest_pos < *result_pos)) {
             result = smallest;
+            *result_pos = smallest_pos;
           }
         });
         (++w == W) ? task() : rt.silent_async(task);
@@ -366,6 +381,7 @@ auto make_max_element_task(B first, E last, T& result, C comp, P part = P()) {
     }
 
     auto mutex = std::make_shared<std::mutex>();
+    auto result_pos = std::make_shared<size_t>(0);
     
     // initialize the result to the first element
     result = beg++;
@@ -386,19 +402,23 @@ auto make_max_element_task(B first, E last, T& result, C comp, P part = P()) {
 
           if(N - curr_b == 1) {
             std::lock_guard<std::mutex> lock(*mutex);
-            if(comp(*result, *beg)) {
+            if(comp(*result, *beg) ||
+               (!comp(*beg, *result) && curr_b+1 < *result_pos)) {
               result = beg;
+              *result_pos = curr_b+1;
             }
             return;
           }
 
           auto beg1 = beg++;
           auto beg2 = beg++;
-          T largest = comp(*beg1, *beg2) ? beg2 : beg1;
+          bool second = comp(*beg1, *beg2);
+          T largest = second ? beg2 : beg1;
+          size_t largest_pos = curr_b+1+second;
         
           // loop reduce
           part.loop(N, W, curr_b, chunk_size,
-            [=, &largest, prev_e=curr_b+2](size_t part_b, size_t part_e) mutable {
+            [=, &largest, &largest_pos, prev_e=curr_b+2](size_t part_b, size_t part_e) mutable {
 
               if(part_b > prev_e) {
                 std::advance(beg, part_b - prev_e);
@@ -410,6 +430,7 @@ auto make_max_element_task(B first, E last, T& result, C comp, P part = P()) {
               for(size_t x=part_b; x<part_e; x++, beg++) {
                 if(comp(*largest, *beg)) {
                   largest = beg;
+                  largest_pos = x+1;
                 }
               }
               prev_e = part_e;
@@ -418,8 +439,10 @@ auto make_max_element_task(B first, E last, T& result, C comp, P part = P()) {
           
           // final reduce
           std::lock_guard<std::mutex> lock(*mutex);
-          if(comp(*result, *largest)) {
+          if(comp(*result, *largest) ||
+             (!comp(*largest, *result) && largest_pos < *result_pos)) {
             result = largest;
+            *result_pos = largest_pos;
           }
         });
         (++w == W || (curr_b += chunk_size) >= N) ? task() : rt.silent_async(task);
@@ -443,8 +466,10 @@ auto make_max_element_task(B first, E last, T& result, C comp, P part = P()) {
 
           if(N - s0 == 1) {
             std::lock_guard<std::mutex> lock(*mutex);
-            if(comp(*result, *beg)) {
+            if(comp(*result, *beg) ||
+               (!comp(*beg, *result) && s0+1 < *result_pos)) {
               result = beg;
+              *result_pos = s0+1;
             }
             return;
           }
@@ -452,15 +477,18 @@ auto make_max_element_task(B first, E last, T& result, C comp, P part = P()) {
           auto beg1 = beg++;
           auto beg2 = beg++;
 
-          T largest = comp(*beg1, *beg2) ? beg2 : beg1;
+          bool second = comp(*beg1, *beg2);
+          T largest = second ? beg2 : beg1;
+          size_t largest_pos = s0+1+second;
           
           // loop reduce
           part.loop(N, W, *next, 
-            [=, &largest, prev_e=s0+2](size_t part_b, size_t part_e) mutable {
+            [=, &largest, &largest_pos, prev_e=s0+2](size_t part_b, size_t part_e) mutable {
               std::advance(beg, part_b - prev_e);
               for(size_t x=part_b; x<part_e; x++, beg++) {
                 if(comp(*largest, *beg)) {
                   largest = beg;
+                  largest_pos = x+1;
                 }
               }
               prev_e = part_e;
@@ -469,8 +497,10 @@ auto make_max_element_task(B first, E last, T& result, C comp, P part = P()) {
           
           // final reduce
           std::lock_guard<std::mutex> lock(*mutex);
-          if(comp(*result, *largest)) {
+          if(comp(*result, *largest) ||
+             (!comp(*largest, *result) && largest_pos < *result_pos)) {
             result = largest;
+            *result_pos = largest_pos;
           }
         });
         (++w == W) ? task() : rt.silent_async(task);
