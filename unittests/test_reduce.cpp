@@ -401,6 +401,31 @@ TEST_CASE("ReduceSum.Random.8threads" * doctest::timeout(300)) {
 // Testcase: reduce_by_index_sum
 // --------------------------------------------------------
 
+TEST_CASE("ReduceByIndex.SinglePartition") {
+  auto run = [](size_t workers, size_t chunk_size) {
+    tf::Executor executor(workers);
+    tf::Taskflow taskflow;
+    int result = 10;
+    taskflow.reduce_by_index(
+      tf::IndexRange<int>(1, 4, 1), result,
+      [](tf::IndexRange<int> range, std::optional<int> subtotal) {
+        int sum = subtotal.value_or(0);
+        for(int i=range.begin(); i<range.end(); i+=range.step_size()) {
+          sum += i;
+        }
+        return sum;
+      },
+      [](int total, int subtotal) { return total + 2 * subtotal; },
+      tf::StaticPartitioner<>(chunk_size)
+    );
+    executor.run(taskflow).wait();
+    return result;
+  };
+
+  CHECK(run(1, 1) == 22);
+  CHECK(run(2, 4) == 22);
+}
+
 template <typename P>
 void reduce_by_index_sum(unsigned W) {
 
