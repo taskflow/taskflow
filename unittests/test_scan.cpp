@@ -726,3 +726,76 @@ TEST_CASE("TransformedExclusiveScan.int*.8threads" * doctest::timeout(300)) {
 TEST_CASE("TransformedExclusiveScan.int*.12threads" * doctest::timeout(300)) {
   test_transform_exclusive_scan<int, std::multiplies<int>>(12);
 }
+
+// A scan task can be run again without recreating the taskflow.
+template <typename MakeTask, typename StdScan>
+void test_repeated_initialized_scan(MakeTask make_task, StdScan std_scan) {
+  const std::vector<std::string> input = {"a", "b", "c", "d", "e"};
+  const std::string init = "prefix:";
+  const auto bop = std::plus<std::string>{};
+  std::vector<std::string> golden(input.size());
+  std_scan(input, golden, bop, init);
+
+  for(unsigned W : {1u, 2u, 4u}) {
+    CAPTURE(W);
+    tf::Executor executor(W);
+    tf::Taskflow taskflow;
+    std::vector<std::string> output(input.size());
+    make_task(taskflow, input, output, bop, init);
+
+    for(unsigned i=0; i<3; ++i) {
+      CAPTURE(i);
+      executor.run(taskflow).get();
+      CHECK(output == golden);
+    }
+
+    executor.run_n(taskflow, 3).get();
+    CHECK(output == golden);
+  }
+}
+
+TEST_CASE("Initialized.InclusiveScan.repeated.string" * doctest::timeout(300)) {
+  test_repeated_initialized_scan(
+    [](auto& taskflow, const auto& input, auto& output, auto bop, const auto& init) {
+      taskflow.inclusive_scan(input.begin(), input.end(), output.begin(), bop, init);
+    },
+    [](const auto& input, auto& golden, auto bop, const auto& init) {
+      std::inclusive_scan(input.begin(), input.end(), golden.begin(), bop, init);
+    }
+  );
+}
+
+TEST_CASE("ExclusiveScan.repeated.string" * doctest::timeout(300)) {
+  test_repeated_initialized_scan(
+    [](auto& taskflow, const auto& input, auto& output, auto bop, const auto& init) {
+      taskflow.exclusive_scan(input.begin(), input.end(), output.begin(), init, bop);
+    },
+    [](const auto& input, auto& golden, auto bop, const auto& init) {
+      std::exclusive_scan(input.begin(), input.end(), golden.begin(), init, bop);
+    }
+  );
+}
+
+TEST_CASE("Initialized.TransformedInclusiveScan.repeated.string" * doctest::timeout(300)) {
+  const auto uop = [](const std::string& str) { return "[" + str + "]"; };
+  test_repeated_initialized_scan(
+    [&](auto& taskflow, const auto& input, auto& output, auto bop, const auto& init) {
+      taskflow.transform_inclusive_scan(input.begin(), input.end(), output.begin(), bop, uop, init);
+    },
+    [&](const auto& input, auto& golden, auto bop, const auto& init) {
+      std::transform_inclusive_scan(input.begin(), input.end(), golden.begin(), bop, uop, init);
+    }
+  );
+}
+
+TEST_CASE("TransformedExclusiveScan.repeated.string" * doctest::timeout(300)) {
+  const auto uop = [](const std::string& str) { return "[" + str + "]"; };
+  test_repeated_initialized_scan(
+    [&](auto& taskflow, const auto& input, auto& output, auto bop, const auto& init) {
+      taskflow.transform_exclusive_scan(input.begin(), input.end(), output.begin(), init, bop, uop);
+    },
+    [&](const auto& input, auto& golden, auto bop, const auto& init) {
+      std::transform_exclusive_scan(input.begin(), input.end(), golden.begin(), init, bop, uop);
+    }
+  );
+}
