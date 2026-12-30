@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../taskflow.hpp"
+#include <optional>
 
 namespace tf {
 
@@ -118,7 +119,7 @@ auto make_mscan_task(std::shared_ptr<S> sdata, B bop) {
   };
 }
 
-template <typename Iterator, typename BufferT, typename B>
+template <typename Iterator, typename BufferT, typename B, typename Access = std::identity>
 void scan_loop(
   tf::Runtime& rt,
   std::atomic<size_t>& counter,
@@ -127,12 +128,13 @@ void scan_loop(
   Iterator d_beg,
   size_t W,
   size_t w,
-  size_t chunk_size
+  size_t chunk_size,
+  Access access = {}
 ){
   // whoever finishes the last performs global scan
   if(counter.fetch_add(1, std::memory_order_acq_rel) == W-1) {
     for(size_t i=1; i<buf.size(); i++) {
-      buf[i].data = bop(buf[i-1].data, buf[i].data);
+      access(buf[i].data) = bop(access(buf[i-1].data), access(buf[i].data));
     }
     counter.store(0, std::memory_order_release);
   }
@@ -149,7 +151,7 @@ void scan_loop(
 
   // block addup
   for(size_t i=0; i<chunk_size; i++) {
-    *d_beg++ = bop(buf[w-1].data, *d_beg);
+    *d_beg++ = bop(access(buf[w-1].data), *d_beg);
   }
 }
 
@@ -319,7 +321,12 @@ auto make_transform_inclusive_scan_task(
   using B_t = std::decay_t<std::unwrap_ref_decay_t<B>>;
   using E_t = std::decay_t<std::unwrap_ref_decay_t<E>>;
   using D_t = std::decay_t<std::unwrap_ref_decay_t<D>>;
-  using value_type = typename std::iterator_traits<B_t>::value_type;
+  using reference_type = std::iter_reference_t<B_t>;
+  using result_type = std::decay_t<std::invoke_result_t<UOP&, reference_type>>;
+  // Materialize an input proxy if the transform returns it by value.
+  using value_type = std::conditional_t<
+    std::is_same_v<result_type, reference_type>, std::iter_value_t<B_t>, result_type
+  >;
   
   return [=] (Runtime& rt) mutable {
 
@@ -337,7 +344,10 @@ auto make_transform_inclusive_scan_task(
 
     // only myself - no need to spawn another graph
     if(W <= 1 || N <= 2) {
-      std::transform_inclusive_scan(s_beg, s_end, d_beg, bop, uop);
+      value_type init = uop(*s_beg);
+      ++s_beg;
+      *d_beg++ = init;
+      std::transform_inclusive_scan(s_beg, s_end, d_beg, bop, uop, std::move(init));
       return;
     }
     
@@ -345,7 +355,7 @@ auto make_transform_inclusive_scan_task(
       W = N;
     } 
 
-    std::vector<CachelineAligned<value_type>> buf(W);
+    std::vector<CachelineAligned<std::optional<value_type>>> buf(W);
     std::atomic<size_t> counter(0);
 
     size_t Q = N/W;
@@ -360,15 +370,18 @@ auto make_transform_inclusive_scan_task(
         auto result = d_beg;
 
         // local scan per worker
-        auto& init = buf[w].data;
-        *d_beg++ = init = uop(*s_beg++);
+        auto& init = buf[w].data.emplace(uop(*s_beg++));
+        *d_beg++ = init;
 
         for(size_t i=1; i<chunk_size; i++){
           *d_beg++ = init = bop(init, uop(*s_beg++));
         }
 
         // block scan
-        detail::scan_loop(rt, counter, buf, bop, result, W, w, chunk_size);
+        detail::scan_loop(
+          rt, counter, buf, bop, result, W, w, chunk_size,
+          [](auto& total) -> auto& { return *total; }
+        );
       };
       
       (w == W-1) ? task() : rt.silent_async(task);
