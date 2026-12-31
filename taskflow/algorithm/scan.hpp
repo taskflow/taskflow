@@ -267,8 +267,9 @@ auto make_inclusive_scan_task(B first, E last, D d_first, BOP bop, T init) {
     std::vector<CachelineAligned<value_type>> buf(W);
     std::atomic<size_t> counter(0);
 
-    // set up the initial value for the first worker
-    buf[0].data = std::move(init);
+    // copy the captured initial value so the task can be run again
+    auto init_copy = init;
+    buf[0].data = std::move(init_copy);
 
     size_t Q = N/W;
     size_t R = N%W;
@@ -421,8 +422,9 @@ auto make_transform_inclusive_scan_task(
     std::vector<CachelineAligned<value_type>> buf(W);
     std::atomic<size_t> counter(0);
 
-    // set up the initial value for the first worker
-    buf[0].data = std::move(init);
+    // copy the captured initial value so the task can be run again
+    auto init_copy = init;
+    buf[0].data = std::move(init_copy);
 
     size_t Q = N/W;
     size_t R = N%W;
@@ -505,10 +507,11 @@ auto make_exclusive_scan_task(
     size_t R = N%W;
     
     // fetch the init value
+    auto init_copy = init;
     auto s_beg_temp = s_beg;
     for(size_t w=0, curr_b=0, chunk_size; w<W && curr_b < N; ++w) {
       chunk_size = std::min(Q + (w<R), N - curr_b);
-      buf[w].data = w ? *s_beg_temp : std::move(init);
+      buf[w].data = w ? *s_beg_temp : std::move(init_copy);
       std::advance(s_beg_temp, chunk_size - !w);
       curr_b += chunk_size;
     }
@@ -591,10 +594,11 @@ auto make_transform_exclusive_scan_task(
     size_t Q = N/W;
     size_t R = N%W;
     // fetch the init value
+    auto init_copy = init;
     auto s_beg_temp = s_beg;
     for(size_t w=0, curr_b=0, chunk_size; w<W && curr_b < N; ++w) {
       chunk_size = std::min(Q + (w<R), N - curr_b);
-      buf[w].data = w ? uop(*s_beg_temp) : std::move(init);
+      buf[w].data = w ? uop(*s_beg_temp) : std::move(init_copy);
       std::advance(s_beg_temp, chunk_size - !w);
       curr_b += chunk_size;
     }
