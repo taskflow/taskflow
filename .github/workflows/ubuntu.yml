@@ -9,7 +9,11 @@ jobs:
 ###############################################################################
   
   debug-test-cpp20:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
     steps:
     - uses: actions/checkout@v3
     - name: cmake
@@ -20,7 +24,11 @@ jobs:
       run: cd build ; ctest --output-on-failure
 
   release-test-cpp20:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
     steps:
     - uses: actions/checkout@v3
     - name: cmake
@@ -31,7 +39,11 @@ jobs:
       run: cd build ; ctest --output-on-failure
   
   leak-test-cpp20:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
     steps:
     - uses: actions/checkout@v3
     - name: cmake
@@ -42,7 +54,11 @@ jobs:
       run: cd build ; ctest --output-on-failure
   
   tsan-test-cpp20:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
     steps:
     - uses: actions/checkout@v3
     - name: cmake

@@ -59,7 +59,7 @@ var NAVTREE =
         [ "Q3: Is taskflow thread-safe?", "FAQ.html#ProgrammingQuestions3", null ],
         [ "Q4: Is executor thread-safe?", "FAQ.html#ProgrammingQuestions4", null ],
         [ "Q5: My program hangs and never returns after dispatching a taskflow graph. What's wrong?", "FAQ.html#ProgrammingQuestions5", null ],
-        [ "Q6: In the following example where B spawns a joined subflow of three tasks B1, B2,...", "FAQ.html#ProgrammingQuestions6", null ],
+        [ "Q6: In the following example where B spawns a joined subflow of three tasks B1, B2, and B3, do they run concurrently with task A?", "FAQ.html#ProgrammingQuestions6", null ],
         [ "Q7: What is the purpose of a condition task?", "FAQ.html#ProgrammingQuestions7", null ],
         [ "Q8: Is the program master thread involved in running tasks?", "FAQ.html#ProgrammingQuestions8", null ],
         [ "Q9: Are there any limits on the branches of conditional tasking?", "FAQ.html#ProgrammingQuestions9", null ],
@@ -98,11 +98,12 @@ var NAVTREEINDEX =
 [
 "Algorithms.html",
 "ParallelIterations.html#ParallelIterationsIteratorBased",
-"classtf_1_1FlowBuilder.html#a4d52a7fe2814b264846a2085e931652c",
+"classtf_1_1FlowBuilder.html#a4e0d618d8eb0b3b2e5e00443a10bf512",
 "classtf_1_1TaskGroup.html#a65915370b458e982e04ebfbd46bb92c6",
-"graphtraversal.html",
-"release-3-8-0.html#release-3-8-0_taskflow_core"
+"index.html#QuickStartLeverageStandardParallelAlgorithms",
+"release-4-1-0.html#release-4-1-0_bug_fixes"
 ];
 
-var SYNCONMSG = 'click to disable panel synchronization';
-var SYNCOFFMSG = 'click to enable panel synchronization';
+const SYNCONMSG = 'click to disable panel synchronization';
+const SYNCOFFMSG = 'click to enable panel synchronization';
+const LISTOFALLMEMBERS = 'List of all members';

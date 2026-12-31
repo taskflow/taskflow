@@ -19,7 +19,7 @@ var searchData=
   ['hex_20value_20like_200x7fc39d402ab0_20in_20the_20dumped_20graph_16',['Q5: What is the weird hex value, like 0x7fc39d402ab0, in the dumped graph?',['../FAQ.html#GeneralQuestion5',1,'']]],
   ['high_17',['HIGH',['../namespacetf.html#ac9f4add8f716ed323b0bdbbc1d89346fab89de3b4b81c4facfac906edf29aec8c',1,'tf']]],
   ['high_20performance_20timing_20analysis_20tool_18',['OpenTimer: A High-performance Timing Analysis Tool',['../opentimer.html#UseCasesOpenTimer',1,'']]],
-  ['host_19',['host',['../classtf_1_1cudaGraphBase.html#a4b730405596091d534af5737752b4682',1,'tf::cudaGraphBase::host()'],['../classtf_1_1cudaGraphExecBase.html#ad3da5e8cdae7555a08735fabefdf131d',1,'tf::cudaGraphExecBase::host()']]],
+  ['host_19',['host',['../classtf_1_1cudaGraph.html#a2d8d28b5427ae41f7a43464cd60740e8',1,'tf::cudaGraph::host()'],['../classtf_1_1cudaGraphExec.html#ad19753a00db06e3b3ac4579171aa8425',1,'tf::cudaGraphExec::host()']]],
   ['how_20can_20i_20attach_20custom_20data_20to_20a_20task_20and_20access_20it_20',['Q12: How can I attach custom data to a task and access it?',['../FAQ.html#ProgrammingQuestions12',1,'']]],
   ['how_20can_20i_20contribute_21',['How Can I Contribute?',['../guidelines.html#HowCanIContribute',1,'']]],
   ['how_20can_20i_20contribute_22',['Q15: How can I contribute?',['../FAQ.html#GeneralQuestion15',1,'']]],

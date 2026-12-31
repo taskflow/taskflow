@@ -6,5 +6,5 @@ var structtf_1_1TaggedHead64 =
     [ "TaggedHead64", "structtf_1_1TaggedHead64.html#a69ff7008fc488088296aa846ac402eec", null ],
     [ "get_ptr", "structtf_1_1TaggedHead64.html#a4ca12190dab9208304fb073021f4059d", null ],
     [ "get_tag", "structtf_1_1TaggedHead64.html#a4013057d15d66e9678350a0bf5a521d2", null ],
-    [ "bits", "structtf_1_1TaggedHead64.html#a8fb8d07cd7124212732221086ef98e79", null ]
+    [ "bits", "structtf_1_1TaggedHead64.html#a845f37eb641ac5922a1e810da43a6c4d", null ]
 ];

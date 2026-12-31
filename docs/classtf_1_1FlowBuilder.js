@@ -17,7 +17,7 @@ var classtf_1_1FlowBuilder =
     [ "fill_n", "classtf_1_1FlowBuilder.html#a6a46a8984f93399522936e3ae7b0b9e3", null ],
     [ "find_if", "classtf_1_1FlowBuilder.html#a46a96f5889e6ac87b1ff8d6313b5f471", null ],
     [ "find_if_not", "classtf_1_1FlowBuilder.html#a95fa2719fa7bbe7d171cf474ddb06726", null ],
-    [ "for_each", "classtf_1_1FlowBuilder.html#a597d2cceaf2a2598a3c4b9f742b0aacc", null ],
+    [ "for_each", "classtf_1_1FlowBuilder.html#af0442c1cc95bd3b0808e3b38a3f78f52", null ],
     [ "for_each_by_index", "classtf_1_1FlowBuilder.html#a2582a216d54dacca2b7022ea7e89452a", null ],
     [ "for_each_index", "classtf_1_1FlowBuilder.html#a3b132bd902331a11b04b4ad66cf8bf77", null ],
     [ "generate", "classtf_1_1FlowBuilder.html#a6c041f68d00d086b8da5cfb53e2a46e0", null ],
@@ -41,5 +41,5 @@ var classtf_1_1FlowBuilder =
     [ "transform_inclusive_scan", "classtf_1_1FlowBuilder.html#a82f3c3f49a2d52cd52f6eac07a659e9c", null ],
     [ "transform_inclusive_scan", "classtf_1_1FlowBuilder.html#a49f7e17d02c708035b9134d8c6c89f90", null ],
     [ "transform_reduce", "classtf_1_1FlowBuilder.html#a5283a732a77ea75446f8ed5d3377f02c", null ],
-    [ "transform_reduce", "classtf_1_1FlowBuilder.html#a43afba1d3c943ddac2a8c05bd706c10a", null ]
+    [ "transform_reduce", "classtf_1_1FlowBuilder.html#af97040e5a018b00beaf48146b37f5d99", null ]
 ];

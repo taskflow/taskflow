@@ -1,7 +1,7 @@
 var searchData=
 [
   ['unary_20parallel_20transform_20task_0',['Create a Unary Parallel-Transform Task',['../ParallelTransforms.html#ParallelTransformsUnary',1,'']]],
-  ['unaryoperationlike_1',['UnaryOperationLike',['../concepttf_1_1UnaryOperationLike.html',1,'tf']]],
+  ['unaryoperatorlike_1',['UnaryOperatorLike',['../concepttf_1_1UnaryOperatorLike.html',1,'tf']]],
   ['unarytransformlike_2',['UnaryTransformLike',['../concepttf_1_1UnaryTransformLike.html',1,'tf']]],
   ['unboundedwsq_3',['UnboundedWSQ',['../classtf_1_1UnboundedWSQ.html',1,'tf::UnboundedWSQ&lt; T &gt;'],['../classtf_1_1UnboundedWSQ.html#a1b1c03ee3602cb76c94e7840c4272498',1,'tf::UnboundedWSQ::UnboundedWSQ()']]],
   ['unboundedwsq_3c_20node_20_2a_20_3e_4',['UnboundedWSQ&lt; Node * &gt;',['../classtf_1_1UnboundedWSQ.html',1,'tf']]],

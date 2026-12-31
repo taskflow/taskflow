@@ -5,11 +5,11 @@ var indexSectionsWithContent =
   2: "t",
   3: "abcdefghijklmnopqrstuvwxz~",
   4: "bdeinprst",
-  5: "bcdioptv",
+  5: "cdioptv",
   6: "pt",
   7: "acdhlmnprsu",
   8: "o",
-  9: "0123456789abcdefghiklmnopqrstuvwx",
+  9: "0123456789abcdefghijklmnopqrstuvwxy",
   10: "abcgimprstu"
 };
 

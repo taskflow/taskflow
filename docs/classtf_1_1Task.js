@@ -18,7 +18,7 @@ var classtf_1_1Task =
     [ "has_work", "classtf_1_1Task.html#afc4ecb89dd4e4645b3ec3fb7c1bb0ec5", null ],
     [ "hash_value", "classtf_1_1Task.html#a1c9301f2a330cc23ee18e8f61688141f", null ],
     [ "name", "classtf_1_1Task.html#a08ada0425b490997b6ff7f310107e5e3", null ],
-    [ "name", "classtf_1_1Task.html#a9057ecd0f3833b717480e914f8568f02", null ],
+    [ "name", "classtf_1_1Task.html#a6dcda0b147688eecab24c1fcd725534d", null ],
     [ "num_predecessors", "classtf_1_1Task.html#adefb65d68a64bd8a75364a8801cfec44", null ],
     [ "num_strong_dependencies", "classtf_1_1Task.html#a0b7b789c9b8a21927a992f6ccc11de81", null ],
     [ "num_successors", "classtf_1_1Task.html#a1a0afc89e8a6a416c511e74d82df135d", null ],

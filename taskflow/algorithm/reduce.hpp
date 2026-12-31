@@ -28,13 +28,12 @@ auto make_reduce_task(B b, E e, T& init, O bop, P part = P()) {
 
     // only myself - no need to spawn another graph
     if(W <= 1 || N <= part.chunk_size()) {
-      part([=, &init] () mutable { for(; beg!=end; init = bop(init, *beg++)); })();
+      part([=, &init] () mutable { for(; beg!=end; init = bop(std::move(init), *beg++)); })();
       return;
     }
     
-    if(N < W) {
-      W = N;
-    }
+    // each task starts with two elements, so at most ceil(N/2) tasks have work
+    W = (std::min)(W, (N+1)/2);
 
     auto mutex = std::make_shared<std::mutex>();
 
@@ -53,7 +52,7 @@ auto make_reduce_task(B b, E e, T& init, O bop, P part = P()) {
 
           if(N - curr_b == 1) {
             std::lock_guard<std::mutex> lock(*mutex);
-            init = bop(init, *beg);
+            init = bop(std::move(init), *beg);
             return;
           }
 
@@ -73,7 +72,7 @@ auto make_reduce_task(B b, E e, T& init, O bop, P part = P()) {
               }
 
               for(size_t x=part_b; x<part_e; x++, beg++) {
-                sum = bop(sum, *beg);
+                sum = bop(std::move(sum), *beg);
               }
               prev_e = part_e;
             }
@@ -81,10 +80,10 @@ auto make_reduce_task(B b, E e, T& init, O bop, P part = P()) {
           
           // final reduce
           std::lock_guard<std::mutex> lock(*mutex);
-          init = bop(init, sum);
+          init = bop(std::move(init), std::move(sum));
         });
 
-        (++w == W || (curr_b += chunk_size) >= N) ? task() : rt.silent_async(task);
+        (++w == W || (curr_b += chunk_size) >= N) ? task() : rt.silent_async(std::move(task));
       }
     }
     // dynamic partitioner
@@ -105,7 +104,7 @@ auto make_reduce_task(B b, E e, T& init, O bop, P part = P()) {
 
           if(N - s0 == 1) {
             std::lock_guard<std::mutex> lock(*mutex);
-            init = bop(init, *beg);
+            init = bop(std::move(init), *beg);
             return;
           }
 
@@ -119,7 +118,7 @@ auto make_reduce_task(B b, E e, T& init, O bop, P part = P()) {
             [=, &sum, prev_e=s0+2](size_t curr_b, size_t curr_e) mutable {
               std::advance(beg, curr_b - prev_e);
               for(size_t x=curr_b; x<curr_e; x++, beg++) {
-                sum = bop(sum, *beg);
+                sum = bop(std::move(sum), *beg);
               }
               prev_e = curr_e;
             }
@@ -127,9 +126,9 @@ auto make_reduce_task(B b, E e, T& init, O bop, P part = P()) {
           
           // final reduce
           std::lock_guard<std::mutex> lock(*mutex);
-          init = bop(init, sum);
+          init = bop(std::move(init), std::move(sum));
         });
-        (++w == W) ? task() : rt.silent_async(task);
+        (++w == W) ? task() : rt.silent_async(std::move(task));
       }
     }
   };
@@ -216,7 +215,7 @@ auto make_transform_reduce_task(B b, E e, T& init, BOP bop, UOP uop, P part = P(
           init = bop(std::move(init), std::move(sum));
         });
 
-        (++w == W || (curr_b += chunk_size) >= N) ? task() : rt.silent_async(task);
+        (++w == W || (curr_b += chunk_size) >= N) ? task() : rt.silent_async(std::move(task));
       }
     }
     // dynamic partitioner
@@ -260,7 +259,7 @@ auto make_transform_reduce_task(B b, E e, T& init, BOP bop, UOP uop, P part = P(
           std::lock_guard<std::mutex> lock(*mutex);
           init = bop(std::move(init), std::move(sum));
         });
-        (++w == W) ? task() : rt.silent_async(task);
+        (++w == W) ? task() : rt.silent_async(std::move(task));
       }
     }
   };
@@ -353,7 +352,7 @@ auto make_transform_reduce_task(
           r = bop_r(std::move(r), std::move(sum));
         });
 
-        (++w == W || (curr_b += chunk_size) >= N) ? task() : rt.silent_async(task);
+        (++w == W || (curr_b += chunk_size) >= N) ? task() : rt.silent_async(std::move(task));
       }   
     }   
     // dynamic partitioner
@@ -404,7 +403,7 @@ auto make_transform_reduce_task(
           r = bop_r(std::move(r), std::move(sum));
         });
         
-        (++w == W) ? task() : rt.silent_async(task);
+        (++w == W) ? task() : rt.silent_async(std::move(task));
       }
     }   
   };  
@@ -487,7 +486,7 @@ auto make_reduce_by_index_task(R range, T& init, L lop, G gop, P part = P()) {
           init = gop(std::move(init), std::move(*tmp));
         });
 
-        (++w == W || (curr_b += chunk_size) >= N) ? task() : rt.silent_async(task);
+        (++w == W || (curr_b += chunk_size) >= N) ? task() : rt.silent_async(std::move(task));
       }
     }
     // dynamic partitioner
@@ -513,7 +512,7 @@ auto make_reduce_by_index_task(R range, T& init, L lop, G gop, P part = P()) {
             init = gop(std::move(init), std::move(*tmp));
           }
         });
-        (++w == W) ? task() : rt.silent_async(task);
+        (++w == W) ? task() : rt.silent_async(std::move(task));
       }
     }
   };

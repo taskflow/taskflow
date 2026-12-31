@@ -43,7 +43,7 @@ void reduce(size_t N) {
     data.begin(),
     data.end(),
     tmin,
-    [] (int& l, const auto& r) { return std::min(l, r); }
+    [] (const int& l, const auto& r) { return std::min(l, r); }
   );
   executor.run(taskflow).get();
   auto tend = std::chrono::steady_clock::now();

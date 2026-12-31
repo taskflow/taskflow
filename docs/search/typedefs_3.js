@@ -1,6 +1,5 @@
 var searchData=
 [
-  ['index_5ftype_0',['index_type',['../classtf_1_1IndexRanges.html#a9f365f26af47affc494890eaed9b21c0',1,'tf::IndexRanges']]],
-  ['indexrange_1',['IndexRange',['../namespacetf.html#a6c928ec9248757ba8276e316ef26846b',1,'tf']]],
-  ['input_5ft_2',['input_t',['../classtf_1_1DataPipe.html#ae5e9dd100a02edb2d560e8a1d516037d',1,'tf::DataPipe']]]
+  ['observer_5fstamp_5ft_0',['observer_stamp_t',['../namespacetf.html#a9c8f07d1c11444ff4dc15c63aa54da8d',1,'tf']]],
+  ['output_5ft_1',['output_t',['../classtf_1_1DataPipe.html#a8a99a980f0fa6bc55203cb33f526f007',1,'tf::DataPipe']]]
 ];

@@ -54,12 +54,16 @@ If your project does not support C++20, please use %Taskflow v3.11.0, which can 
 + fixed missing tf::TaskParamsLike concept usage in async tasking
 + replaced generic template type in dependent async tasks with std::input_iterator
 + improved ND parallel-for scheduling with a local recursive partition
++ improved tfprof with a faster rendering algorithm
 
 @subsection release-4-2-0_utilities Utilities
 
 @section release-4-2-0_bug_fixes Bug Fixes 
 
 + fixed nvcc compilation bug of not recognizing the default value of tf::IndexRanges ([#813](https://github.com/taskflow/taskflow/issues/813))
++ fixed the final merge in single-partition tf::Taskflow::reduce_by_index task ([#831](https://github.com/taskflow/taskflow/pull/831))
++ fixed the exception-safe UB in small vector design ([#827](https://github.com/taskflow/taskflow/pull/827))
++ fixed the lost wake-up in nonblocking notifier on aarch64 ([#823](https://github.com/taskflow/taskflow/pull/823))
 
 @section release-4-2-0_breaking_changes Breaking Changes
 
@@ -68,6 +72,8 @@ If your project does not support C++20, please use %Taskflow v3.11.0, which can 
 + revised @ref ParallelReduction
 
 @section release-4-2-0_miscellaneous_items Miscellaneous Items
+
++ fixed typos in README ([#829](https://github.com/taskflow/taskflow/pull/829))
 
 If you are interested in collaborating with us on applying %Taskflow to your projects, please feel free to reach out to @twhuang!
 

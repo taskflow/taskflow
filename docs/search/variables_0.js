@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['bits_0',['bits',['../structtf_1_1TaggedHead64.html#a8fb8d07cd7124212732221086ef98e79',1,'tf::TaggedHead64']]]
+  ['bits_0',['bits',['../structtf_1_1TaggedHead64.html#a845f37eb641ac5922a1e810da43a6c4d',1,'tf::TaggedHead64']]]
 ];

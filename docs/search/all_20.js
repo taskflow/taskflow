@@ -1,6 +1,6 @@
 var searchData=
 [
-  ['wait_0',['wait',['../classtf_1_1cudaStreamBase.html#a9c877b1346e66dcb18a898e649c254b3',1,'tf::cudaStreamBase']]],
+  ['wait_0',['wait',['../classtf_1_1cudaStream.html#a6bb195945f7a580bec6105691c53c699',1,'tf::cudaStream']]],
   ['wait_5ffor_5fall_1',['wait_for_all',['../classtf_1_1Executor.html#ab9aa252f70e9a40020a1e5a89d485b85',1,'tf::Executor']]],
   ['walkthrough_2',['Walkthrough',['../ExamplesConv2D.html#Conv2DWalkthrough',1,'Concrete Walkthrough'],['../ExamplesTSP.html#TSPWalkthrough',1,'Concrete Walkthrough'],['../ExamplesGraphColoring.html#GCWalkthrough',1,'Concrete Walkthrough']]],
   ['wavefront_20parallelism_3',['Wavefront Parallelism',['../wavefront.html',1,'Examples']]],

@@ -1,4 +1,29 @@
 var searchData=
 [
-  ['vector_20multiplication_0',['Sparse Matrix-Vector Multiplication',['../ExamplesSpMV.html',1,'Examples']]]
+  ['unary_20parallel_20transform_20task_0',['Create a Unary Parallel-Transform Task',['../ParallelTransforms.html#ParallelTransformsUnary',1,'']]],
+  ['understand_20internal_20data_20storage_1',['Understand Internal Data Storage',['../DataParallelPipeline.html#UnderstandInternalDataStorage',1,'']]],
+  ['understand_20our_20task_20level_20scheduling_2',['Understand our Task-level Scheduling',['../ConditionalTasking.html#TaskSchedulingPolicy',1,'']]],
+  ['understand_20the_20execution_20order_3',['Understand the Execution Order',['../ExecuteTaskflow.html#UnderstandTheExecutionOrder',1,'']]],
+  ['understand_20the_20lifetime_20of_20a_20dependent_20async_20task_4',['Understand the Lifetime of a Dependent-Async Task',['../DependentAsyncTasking.html#UnderstandTheLifetimeOfADependentAsyncTask',1,'']]],
+  ['understand_20the_20lifetime_20of_20a_20task_5',['Understand the Lifetime of a Task',['../StaticTasking.html#UnderstandTheLifetimeOfATask',1,'']]],
+  ['understand_20the_20limitation_20of_20semaphores_6',['Understand the Limitation of Semaphores',['../LimitTheMaximumConcurrency.html#UnderstandTheLimitationOfSemaphores',1,'']]],
+  ['understand_20the_20limitations_20of_20cancellation_7',['Understand the Limitations of Cancellation',['../RequestCancellation.html#UnderstandTheLimitationsOfCancellation',1,'']]],
+  ['understand_20the_20ownership_8',['Understand the Ownership',['../ExecuteTaskflow.html#UnderstandTheOwnership',1,'']]],
+  ['understand_20the_20pipeline_20scheduling_20framework_9',['Understand the Pipeline Scheduling Framework',['../TaskParallelPipeline.html#UnderstandPipelineScheduling',1,'']]],
+  ['understand_20work_20stealing_20in_20executor_10',['Understand Work Stealing in Executor',['../ExecuteTaskflow.html#UnderstandWorkStealingInExecutor',1,'']]],
+  ['understanding_20the_20parallel_20merge_20algorithm_11',['Understanding the Parallel Merge Algorithm',['../ParallelMerge.html#ParallelMergeAlgorithm',1,'']]],
+  ['unit_20tests_12',['Unit Tests',['../install.html#BAIBuildCUDACode',1,'Build CUDA Examples and Unit Tests'],['../install.html#BAIBuildExamplesAndUnitTests',1,'Build Examples and Unit Tests']]],
+  ['update_20an_20executable_20cuda_20graph_13',['Update an Executable CUDA Graph',['../GPUTasking.html#UpdateAnExecutableCUDAGraph',1,'']]],
+  ['use_20cases_14',['Real Use Cases',['../usecases.html',1,'']]],
+  ['use_20cases_15',['Q11: Do you have any real use cases?',['../FAQ.html#GeneralQuestion11',1,'']]],
+  ['use_20other_20iterator_20types_16',['Use Other Iterator Types',['../ScalableTaskParallelPipeline.html#ScalablePipelineUseOtherIteratorTypes',1,'']]],
+  ['use_20semaphores_20across_20different_20tasks_17',['Use Semaphores Across Different Tasks',['../LimitTheMaximumConcurrency.html#UseSemaphoresAcrossDifferentTasks',1,'']]],
+  ['use_20taskflow_20in_20my_20projects_18',['Q2: How do I use Taskflow in my projects?',['../FAQ.html#GeneralQuestion2',1,'']]],
+  ['user_20data_20to_20a_20task_19',['Attach User Data to a Task',['../StaticTasking.html#AttachUserDataToATask',1,'']]],
+  ['uses_20no_20partitioner_20',['Why parallel merge uses no partitioner',['../ParallelMerge.html#ParallelMergeAlgorithmNoPartitioner',1,'']]],
+  ['using_20condition_20tasks_20for_20staleness_21',['Using Condition Tasks for Staleness',['../ExamplesMakeGraph.html#MakeGraphConditionTask',1,'']]],
+  ['using_20different_20linkers_22',['Link Objects Using Different Linkers',['../CompileTaskflowWithCUDA.html#CompileTaskflowWithCUDADifferentLinkers',1,'']]],
+  ['using_20nvcc_23',['Link Objects Using nvcc',['../CompileTaskflowWithCUDA.html#CompileTaskflowWithCUDANaiveLinking',1,'']]],
+  ['using_20taskflow_24',['Thank You for Using Taskflow',['../contributors.html#ThankYouForUsingTaskflow',1,'']]],
+  ['utilities_25',['Utilities',['../release-4-2-0.html#release-4-2-0_utilities',1,'Utilities'],['../release-4-1-0.html#release-4-1-0_utilities',1,'Utilities'],['../release-4-0-0.html#release-4-0-0_utilities',1,'Utilities'],['../release-3-11-0.html#release-3-11-0_utilities',1,'Utilities'],['../release-3-10-0.html#release-3-10-0_utilities',1,'Utilities'],['../release-3-9-0.html#release-3-9-0_utilities',1,'Utilities'],['../release-3-8-0.html#release-3-8-0_utilities',1,'Utilities'],['../release-3-7-0.html#release-3-7-0_utilities',1,'Utilities'],['../release-3-6-0.html#release-3-6-0_utilities',1,'Utilities'],['../release-3-5-0.html#release-3-5-0_utilities',1,'Utilities'],['../release-3-4-0.html#release-3-4-0_utilities',1,'Utilities'],['../release-3-3-0.html#release-3-3-0_utilities',1,'Utilities'],['../release-3-2-0.html#release-3-2-0_utilities',1,'Utilities'],['../release-3-1-0.html#release-3-1-0_utilities',1,'Utilities'],['../release-3-0-0.html#release-3-0-0_utilities',1,'Utilities']]]
 ];

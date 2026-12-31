@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['zero_0',['zero',['../classtf_1_1cudaGraphBase.html#ab45bc592a33380adf74d6f1e7690bd4c',1,'tf::cudaGraphBase::zero()'],['../classtf_1_1cudaGraphExecBase.html#a195d1630c74657d095225ec0cb5343f1',1,'tf::cudaGraphExecBase::zero()']]]
+  ['zero_0',['zero',['../classtf_1_1cudaGraph.html#a5a4f013e7e5576cf41ae5c885d956a3f',1,'tf::cudaGraph::zero()'],['../classtf_1_1cudaGraphExec.html#a9e467509e64c04e2b75a8ff0de0770bd',1,'tf::cudaGraphExec::zero()']]]
 ];

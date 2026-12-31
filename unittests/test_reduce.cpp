@@ -70,7 +70,7 @@ void reduce_min(unsigned W) {
       tf::Task ptask;
 
       ptask = taskflow.reduce(
-        std::ref(beg), std::ref(end), pmin, [](int& l, int& r){
+        std::ref(beg), std::ref(end), pmin, [](const int& l, const int& r){
         return std::min(l, r);
       }, P(c));
 
@@ -1251,7 +1251,7 @@ void move_only_transform_reduce(unsigned W) {
     red.a = 0;
 
     taskflow.reduce(vec.begin(), vec.end(), red,
-      [](MoveOnly1& m1, MoveOnly1& m2){
+      [](const MoveOnly1& m1, const MoveOnly1& m2){
         MoveOnly1 lres;
         lres.a = m1.a + m2.a;
         return lres;
@@ -2102,7 +2102,7 @@ void silent_async(unsigned W) {
     }
 
     executor.silent_async(tf::make_reduce_task(
-      beg, end, pmin, [](int& l, int& r){
+      beg, end, pmin, [](const int& l, const int& r){
       return std::min(l, r);
     }));
 
@@ -2171,7 +2171,7 @@ void silent_dependent_async(unsigned W) {
     }
 
     executor.silent_dependent_async(tf::make_reduce_task(
-      beg, end, pmin, [](int& l, int& r){
+      beg, end, pmin, [](const int& l, const int& r){
       return std::min(l, r);
     }));
 
