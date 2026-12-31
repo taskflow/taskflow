@@ -186,6 +186,32 @@ TEST_CASE("SmallVector" * doctest::timeout(300)) {
     }
   }
 
+  //SUBCASE("swap_move_only")
+  {
+    tf::SmallVector<std::unique_ptr<int>, 2> lhs, rhs;
+    lhs.push_back(std::make_unique<int>(1));
+    lhs.push_back(std::make_unique<int>(2));
+    rhs.push_back(std::make_unique<int>(3));
+
+    auto* first = lhs[0].get();
+    auto* second = lhs[1].get();
+    auto* third = rhs[0].get();
+
+    lhs.swap(rhs);
+    REQUIRE(lhs.size() == 1);
+    REQUIRE(rhs.size() == 2);
+    REQUIRE(lhs[0].get() == third);
+    REQUIRE(rhs[0].get() == first);
+    REQUIRE(rhs[1].get() == second);
+
+    std::swap(lhs, rhs);
+    REQUIRE(lhs.size() == 2);
+    REQUIRE(rhs.size() == 1);
+    REQUIRE(lhs[0].get() == first);
+    REQUIRE(lhs[1].get() == second);
+    REQUIRE(rhs[0].get() == third);
+  }
+
   //SUBCASE("assign_exception_safety")
   {
     struct AssignState {

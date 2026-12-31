@@ -744,7 +744,7 @@ template <typename T>
 void SmallVectorImpl<T>::swap(SmallVectorImpl<T> &RHS) {
   if (this == &RHS) return;
 
-  // We can only avoid copying elements if neither vector is small.
+  // We can only avoid moving elements if neither vector is small.
   if (!this->isSmall() && !RHS.isSmall()) {
     std::swap(this->BeginX, RHS.BeginX);
     std::swap(this->EndX, RHS.EndX);
@@ -762,16 +762,16 @@ void SmallVectorImpl<T>::swap(SmallVectorImpl<T> &RHS) {
   for (size_type i = 0; i != NumShared; ++i)
     std::swap((*this)[i], RHS[i]);
 
-  // Copy over the extra elts.
+  // Move the extra elements.
   if (this->size() > RHS.size()) {
     size_t EltDiff = this->size() - RHS.size();
-    this->uninitialized_copy(this->begin()+NumShared, this->end(), RHS.end());
+    this->uninitialized_move(this->begin()+NumShared, this->end(), RHS.end());
     RHS.setEnd(RHS.end()+EltDiff);
     this->destroy_range(this->begin()+NumShared, this->end());
     this->setEnd(this->begin()+NumShared);
   } else if (RHS.size() > this->size()) {
     size_t EltDiff = RHS.size() - this->size();
-    this->uninitialized_copy(RHS.begin()+NumShared, RHS.end(), this->end());
+    this->uninitialized_move(RHS.begin()+NumShared, RHS.end(), this->end());
     this->setEnd(this->end() + EltDiff);
     this->destroy_range(RHS.begin()+NumShared, RHS.end());
     RHS.setEnd(RHS.begin()+NumShared);
