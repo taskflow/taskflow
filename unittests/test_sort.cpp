@@ -3,6 +3,7 @@
 #include <doctest.h>
 #include <taskflow/taskflow.hpp>
 #include <taskflow/algorithm/sort.hpp>
+#include <numeric>
 
 // ----------------------------------------------------------------------------
 // Data Type
@@ -45,6 +46,28 @@ void ps_pod(size_t W, size_t N) {
   executor.run(taskflow).wait();
 
   REQUIRE(std::is_sorted(data.begin(), data.end()));
+}
+
+TEST_CASE("ParallelSort.StatefulIterators" * doctest::timeout(300)) {
+  tf::Taskflow taskflow;
+  tf::Executor executor(2);
+  std::vector<int> data;
+  std::vector<int>::iterator first, last;
+
+  auto init = taskflow.emplace([&](){
+    first = data.begin();
+    last = data.end();
+  });
+  auto sort = taskflow.sort(std::ref(first), std::ref(last));
+  init.precede(sort);
+
+  // Reuse the graph across both the sequential and parallel paths.
+  for(size_t n : {7, 8192}) {
+    data.resize(n);
+    std::iota(data.rbegin(), data.rend(), 0);
+    executor.run(taskflow).get();
+    REQUIRE(std::is_sorted(data.begin(), data.end()));
+  }
 }
 
 TEST_CASE("ParallelSort.int.1.100000" * doctest::timeout(300)) {
