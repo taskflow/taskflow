@@ -3,6 +3,7 @@
 #include <doctest.h>
 #include <taskflow/taskflow.hpp>
 #include <taskflow/algorithm/for_each.hpp>
+#include <taskflow/algorithm/scan.hpp>
 
 /*
 This exception test should only be enabled without thread sanitizer involved.
@@ -1346,6 +1347,71 @@ TEST_CASE("Exception.NestedAlgorithm.3threads" * doctest::timeout(600)) {
 
 TEST_CASE("Exception.NestedAlgorithm.4threads" * doctest::timeout(600)) {
   nested_algorithm(4);
+}
+
+// ----------------------------------------------------------------------------
+// scan algorithm
+// ----------------------------------------------------------------------------
+
+void scan_algorithm(unsigned num_threads) {
+
+  tf::Executor executor(num_threads);
+
+  const int N = 1000;
+  std::vector<int> input(N, 1), output(N);
+  auto beg = input.begin(), end = input.end();
+  auto out = output.begin();
+
+  // throw at the first, at a middle, and at the last call of the operator
+  std::atomic<int> calls;
+  for(int throw_at : {1, N/2, N-1}) {
+
+    auto bop = [&](int a, int b) {
+      if(++calls == throw_at) {
+        throw std::runtime_error("scan");
+      }
+      return a + b;
+    };
+    auto uop = [](int a) { return a; };
+
+    tf::Taskflow taskflows[6];
+    taskflows[0].inclusive_scan(beg, end, out, bop);
+    taskflows[1].inclusive_scan(beg, end, out, bop, 0);
+    taskflows[2].exclusive_scan(beg, end, out, 0, bop);
+    taskflows[3].transform_inclusive_scan(beg, end, out, bop, uop);
+    taskflows[4].transform_inclusive_scan(beg, end, out, bop, uop, 0);
+    taskflows[5].transform_exclusive_scan(beg, end, out, 0, bop, uop);
+
+    for(int t=0; t<6; ++t) {
+      for(int i=0; i<20; ++i) {
+        calls = 0;
+        REQUIRE_THROWS_WITH_AS(executor.run(taskflows[t]).get(), "scan", std::runtime_error);
+      }
+      // the same task completes when no operator throws
+      calls = N;
+      executor.run(taskflows[t]).get();
+      int inclusive = (t != 2 && t != 5);
+      for(int i=0; i<N; ++i) {
+        REQUIRE(output[i] == i + inclusive);
+      }
+    }
+  }
+}
+
+TEST_CASE("Exception.ScanAlgorithm.1thread" * doctest::timeout(300)) {
+  scan_algorithm(1);
+}
+
+TEST_CASE("Exception.ScanAlgorithm.2threads" * doctest::timeout(300)) {
+  scan_algorithm(2);
+}
+
+TEST_CASE("Exception.ScanAlgorithm.3threads" * doctest::timeout(300)) {
+  scan_algorithm(3);
+}
+
+TEST_CASE("Exception.ScanAlgorithm.4threads" * doctest::timeout(300)) {
+  scan_algorithm(4);
 }
 
 // ----------------------------------------------------------------------------
