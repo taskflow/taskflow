@@ -2,6 +2,10 @@
 
 #include "../taskflow.hpp"
 
+#include <iterator>
+#include <type_traits>
+#include <vector>
+
 namespace tf {
 
 // ----------------------------------------------------------------------------
@@ -81,9 +85,10 @@ optimal.  Smaller chunks would only add unnecessary @c co_rank overhead
 (O(log N) per boundary) without any benefit.
 
 <b>Complexity.</b>
-Each worker performs 2 co-rank calls at O(log N) each, plus one
-@c std::merge at O(N/W).  Total: O(N + W log N), which is effectively O(N)
-for typical W << N.
+Each worker normally computes two co-ranks at O(log N) each and performs
+one @c std::merge at O(N/W). If either input yields rvalue references,
+the calling worker computes all boundaries first, using O(W) extra space.
+Total work is O(N + W log N).
 
 @note Both input ranges must be sorted with respect to @c cmp.
       The output range must not overlap either input range.
@@ -149,18 +154,14 @@ auto make_merge_task(B1 first1, E1 last1, B2 first2, E2 last2, C cmp, O d_first)
       return {low, rank - low};
     };
 
-    // merge_chunk: given an output range [part_b, part_e), use co_rank to
-    // find the corresponding input sub-ranges and merge them independently.
-    // Captured by value so it is safe to copy into rt.silent_async tasks —
-    // all iterators and the co_rank callable are value-copied, no dangling
-    // references to the outer stack frame.
-    auto merge_chunk = [=](size_t part_b, size_t part_e) {
-      auto [i_beg, j_beg] = co_rank(part_b);
-      auto [i_end, j_end] = co_rank(part_e);
+    using Split = std::pair<size_t, size_t>;
+    auto merge_chunk = [=](Split first, Split last) {
+      auto [i_beg, j_beg] = first;
+      auto [i_end, j_end] = last;
       std::merge(
         std::next(beg1, i_beg), std::next(beg1, i_end),
         std::next(beg2, j_beg), std::next(beg2, j_end),
-        std::next(d_beg, part_b),
+        std::next(d_beg, i_beg + j_beg),
         cmp
       );
     };
@@ -171,6 +172,25 @@ auto make_merge_task(B1 first1, E1 last1, B2 first2, E2 last2, C cmp, O d_first)
     // always costs O(K) for a chunk of size K regardless of data.
     size_t chunk_size = (N + W - 1) / W;
 
+    if constexpr(std::is_rvalue_reference_v<std::iter_reference_t<B1_t>> ||
+                 std::is_rvalue_reference_v<std::iter_reference_t<B2_t>>) {
+      // A co-rank search can read beyond its own chunk. Finish all searches
+      // before any worker can move elements out of the input ranges.
+      std::vector<Split> splits;
+      splits.reserve(W);
+      splits.emplace_back(0, 0);
+      for(size_t rank = chunk_size; rank < N; rank += chunk_size) {
+        splits.push_back(co_rank(rank));
+      }
+      for(size_t w = 1; w < splits.size(); ++w) {
+        rt.silent_async([merge_chunk, first=splits[w-1], last=splits[w]](){
+          merge_chunk(first, last);
+        });
+      }
+      merge_chunk(splits.back(), {n, m});
+      return;
+    }
+
     for(size_t w = 0; w < W; w++) {
       size_t curr_b = w * chunk_size;
       if(curr_b >= N) {
@@ -178,9 +198,9 @@ auto make_merge_task(B1 first1, E1 last1, B2 first2, E2 last2, C cmp, O d_first)
       }
       size_t curr_e = (std::min)(curr_b + chunk_size, N);
       if(w + 1 == W) {
-        merge_chunk(curr_b, curr_e);  // last worker runs inline
+        merge_chunk(co_rank(curr_b), co_rank(curr_e));  // last worker runs inline
       } else {
-        rt.silent_async([=]() { merge_chunk(curr_b, curr_e); });
+        rt.silent_async([=]() { merge_chunk(co_rank(curr_b), co_rank(curr_e)); });
       }
     }
   };
