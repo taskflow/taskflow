@@ -3,6 +3,9 @@
 #include <doctest.h>
 #include <taskflow/taskflow.hpp>
 #include <taskflow/algorithm/merge.hpp>
+#include <future>
+#include <iterator>
+#include <memory>
 
 // ============================================================================
 // Helper: core correctness check
@@ -235,6 +238,41 @@ void pm_dependent_async(unsigned W) {
     executor.wait_for_all();
 
     REQUIRE(res == gt);
+  }
+}
+
+TEST_CASE("ParallelMerge.MoveIterators" * doctest::timeout(300)) {
+  tf::Executor executor(2);
+  tf::Taskflow taskflow;
+  std::vector<std::unique_ptr<int>> a, b, result(4);
+  a.emplace_back(std::make_unique<int>(1));
+  a.emplace_back(std::make_unique<int>(3));
+  b.emplace_back(std::make_unique<int>(2));
+  b.emplace_back(std::make_unique<int>(4));
+
+  taskflow.merge(
+    std::make_move_iterator(a.begin()), std::make_move_iterator(a.end()),
+    std::make_move_iterator(b.begin()), std::make_move_iterator(b.end()),
+    result.begin(), [](const auto& lhs, const auto& rhs) {
+      return (lhs ? *lhs : 0) < (rhs ? *rhs : 0);
+    }
+  );
+
+  // Keep one worker busy so the inline chunk moves 3 and 4 before the
+  // queued chunk starts. Both chunks must use the original split.
+  std::promise<void> ready, release;
+  executor.silent_async([&](){
+    ready.set_value();
+    release.get_future().wait();
+  });
+  ready.get_future().wait();
+  executor.run(taskflow).wait();
+  release.set_value();
+  executor.wait_for_all();
+
+  for(size_t i=0; i<result.size(); ++i) {
+    REQUIRE(result[i] != nullptr);
+    REQUIRE(*result[i] == static_cast<int>(i+1));
   }
 }
 
