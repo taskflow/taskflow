@@ -15,6 +15,12 @@
 #include <cassert>
 #include "../utility/os.hpp"
 
+#ifdef __EMSCRIPTEN__
+  #include <climits>
+  #include <cmath>
+  #include <emscripten/threading.h>
+#endif
+
 /**
 @file nonblocking_notifier.hpp
 @brief non-blocking notifier include file
@@ -562,7 +568,17 @@ class NonblockingNotifier {
     // thread still sees kWaiting and sleeps for good. I.e. a lost wake-up.
     if(w->state.compare_exchange_strong(target, Waiter::kWaiting, std::memory_order_seq_cst
                                                                 , std::memory_order_seq_cst)) {
+#ifdef __EMSCRIPTEN__
+      // Emscripten's std::atomic::wait polls with growing sleeps and is not woken
+      // by notify_one, so park on the futex instead. The futex compares the state
+      // and goes to sleep atomically, so it cannot miss a concurrent _unpark.
+      static_assert(sizeof(w->state) == 4, "the futex requires a 32-bit state");
+      while(w->state.load(std::memory_order_relaxed) == Waiter::kWaiting) {
+        emscripten_futex_wait(&w->state, Waiter::kWaiting, INFINITY);
+      }
+#else
       w->state.wait(Waiter::kWaiting, std::memory_order_relaxed);
+#endif
     }
     //std::unique_lock<std::mutex> lock(w->mu);
     //while (w->state != Waiter::kSignaled) {
@@ -581,7 +597,15 @@ class NonblockingNotifier {
       // Performance is about 0.1% faster
       // seq_cst, not relaxed: see _park.
       if(w->state.exchange(Waiter::kSignaled, std::memory_order_seq_cst) == Waiter::kWaiting) {
+#ifdef __EMSCRIPTEN__
+        // Only this waiter parks on its state, so waking all wakes just this one.
+        // Do not wake a single waiter: Emscripten can leave a stale waiter of an
+        // exited thread on reused memory, which would consume the wake-up
+        // (https://github.com/emscripten-core/emscripten/issues/27492).
+        emscripten_futex_wake(&w->state, INT_MAX);
+#else
         w->state.notify_one();
+#endif
       }
       //unsigned state;
       //{
