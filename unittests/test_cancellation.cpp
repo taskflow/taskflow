@@ -2,6 +2,7 @@
 
 #include <doctest.h>
 #include <taskflow/taskflow.hpp>
+#include <taskflow/algorithm/scan.hpp>
 
 // EmptyFuture
 TEST_CASE("EmptyFuture" * doctest::timeout(300)) {
@@ -309,3 +310,39 @@ TEST_CASE("CancelComposition") {
   }
 }
 
+// cancel a scan while its operator is running
+TEST_CASE("CancelScan" * doctest::timeout(300)) {
+
+  tf::Taskflow taskflow;
+  tf::Executor executor(4);
+
+  std::vector<int> input(1000, 1), output(1000);
+  std::atomic<bool> started, cancelled;
+
+  taskflow.inclusive_scan(input.begin(), input.end(), output.begin(),
+    [&](int a, int b) {
+      started = true;
+      while(!cancelled) {
+        std::this_thread::yield();
+      }
+      return a + b;
+    }
+  );
+
+  for(int i=0; i<100; i++) {
+    started = cancelled = false;
+    auto fu = executor.run(taskflow);
+    while(!started) {
+      std::this_thread::yield();
+    }
+    REQUIRE(fu.cancel() == true);
+    cancelled = true;
+    fu.get();
+  }
+
+  // the same task completes without cancellation
+  executor.run(taskflow).get();
+  for(int i=0; i<1000; i++) {
+    REQUIRE(output[i] == i+1);
+  }
+}

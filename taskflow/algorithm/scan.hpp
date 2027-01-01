@@ -118,39 +118,41 @@ auto make_mscan_task(std::shared_ptr<S> sdata, B bop) {
   };
 }
 
+// Waits for the local scans of all blocks, scans the block sums, and adds each
+// scanned sum to the block after it. The blocks never wait for each other, since
+// a block is skipped when the task is cancelled or stops when an operator throws.
 template <typename Iterator, typename BufferT, typename B>
-void scan_loop(
-  tf::Runtime& rt,
-  std::atomic<size_t>& counter,
-  BufferT& buf,
-  B bop,
-  Iterator d_beg,
-  size_t W,
-  size_t w,
-  size_t chunk_size
-){
-  // whoever finishes the last performs global scan
-  if(counter.fetch_add(1, std::memory_order_acq_rel) == W-1) {
-    for(size_t i=1; i<buf.size(); i++) {
-      buf[i].data = bop(buf[i-1].data, buf[i].data);
-    }
-    counter.store(0, std::memory_order_release);
-  }
+void scan_blocks(tf::Runtime& rt, BufferT& buf, B& bop, Iterator d_beg, size_t N) {
 
-  // first worker no need to do any work
-  if(w==0) {
+  rt.corun();
+
+  // some of the local scans may not have run
+  if(rt.is_cancelled()) {
     return;
   }
 
-  // need to do public corun because multiple workers can call this
-  rt.executor().corun_until([&counter](){
-    return counter.load(std::memory_order_acquire) == 0;
-  });
-
-  // block addup
-  for(size_t i=0; i<chunk_size; i++) {
-    *d_beg++ = bop(buf[w-1].data, *d_beg);
+  // global scan
+  for(size_t i=1; i<buf.size(); i++) {
+    buf[i].data = bop(buf[i-1].data, buf[i].data);
   }
+
+  size_t W = buf.size();
+  size_t Q = N/W;
+  size_t R = N%W;
+
+  // block addup - the first block is already complete
+  std::advance(d_beg, Q + (0 < R));
+  for(size_t w=1; w<W; ++w) {
+    size_t chunk_size = Q + (w < R);
+    rt.silent_async([=, &bop, &buf] () mutable {
+      for(size_t i=0; i<chunk_size; i++) {
+        *d_beg++ = bop(buf[w-1].data, *d_beg);
+      }
+    });
+    std::advance(d_beg, chunk_size);
+  }
+
+  rt.corun();
 }
 
 
@@ -193,7 +195,6 @@ auto make_inclusive_scan_task(B first, E last, D d_first, BOP bop) {
     }
     
     std::vector<CachelineAligned<value_type>> buf(W);
-    std::atomic<size_t> counter(0);
 
     size_t Q = N/W;
     size_t R = N%W;
@@ -202,9 +203,7 @@ auto make_inclusive_scan_task(B first, E last, D d_first, BOP bop) {
 
       chunk_size = std::min(Q + (w < R), N - curr_b);
     
-      auto task = [=, &rt, &bop, &buf, &counter] () mutable {
-        auto result = d_beg;
-
+      auto task = [=, &bop, &buf] () mutable {
         // local scan per worker
         auto& init = buf[w].data;
         *d_beg++ = init = *s_beg++;
@@ -212,12 +211,9 @@ auto make_inclusive_scan_task(B first, E last, D d_first, BOP bop) {
         for(size_t i=1; i<chunk_size; i++){
           *d_beg++ = init = bop(init, *s_beg++);
         }
-
-        // block scan
-        detail::scan_loop(rt, counter, buf, bop, result, W, w, chunk_size);
       };
 
-      (w == W-1) ? task() : rt.silent_async(task);
+      rt.silent_async(task);
 
       std::advance(s_beg, chunk_size);
       std::advance(d_beg, chunk_size);
@@ -225,7 +221,7 @@ auto make_inclusive_scan_task(B first, E last, D d_first, BOP bop) {
 
     }
     
-    rt.corun();
+    detail::scan_blocks(rt, buf, bop, D_t(d_first), N);
   };
 }
 
@@ -265,7 +261,6 @@ auto make_inclusive_scan_task(B first, E last, D d_first, BOP bop, T init) {
     }
 
     std::vector<CachelineAligned<value_type>> buf(W);
-    std::atomic<size_t> counter(0);
 
     // set up the initial value for the first worker
     buf[0].data = std::move(init);
@@ -278,9 +273,7 @@ auto make_inclusive_scan_task(B first, E last, D d_first, BOP bop, T init) {
       chunk_size = std::min(Q + (w < R), N - curr_b);
 
       // block scan
-      auto task = [=, &rt, &bop, &buf, &counter] () mutable {
-        auto result = d_beg;
-
+      auto task = [=, &bop, &buf] () mutable {
         // local scan per worker
         auto& local = buf[w].data;
         *d_beg++ = local = (w == 0) ? bop(local, *s_beg++) : *s_beg++;
@@ -288,19 +281,16 @@ auto make_inclusive_scan_task(B first, E last, D d_first, BOP bop, T init) {
         for(size_t i=1; i<chunk_size; i++){
           *d_beg++ = local = bop(local, *s_beg++);
         }
-
-        // block scan
-        detail::scan_loop(rt, counter, buf, bop, result, W, w, chunk_size);
       };
 
-      (w == W-1) ? task() : rt.silent_async(task);
+      rt.silent_async(task);
 
       std::advance(s_beg, chunk_size);
       std::advance(d_beg, chunk_size);
       curr_b += chunk_size;
     }
 
-    rt.corun();
+    detail::scan_blocks(rt, buf, bop, D_t(d_first), N);
   };
 }
 
@@ -346,7 +336,6 @@ auto make_transform_inclusive_scan_task(
     } 
 
     std::vector<CachelineAligned<value_type>> buf(W);
-    std::atomic<size_t> counter(0);
 
     size_t Q = N/W;
     size_t R = N%W;
@@ -356,9 +345,7 @@ auto make_transform_inclusive_scan_task(
       chunk_size = std::min(Q + (w < R), N - curr_b);
 
       // block scan
-      auto task = [=, &rt, &bop, &uop, &buf, &counter] () mutable {
-        auto result = d_beg;
-
+      auto task = [=, &bop, &uop, &buf] () mutable {
         // local scan per worker
         auto& init = buf[w].data;
         *d_beg++ = init = uop(*s_beg++);
@@ -366,19 +353,16 @@ auto make_transform_inclusive_scan_task(
         for(size_t i=1; i<chunk_size; i++){
           *d_beg++ = init = bop(init, uop(*s_beg++));
         }
-
-        // block scan
-        detail::scan_loop(rt, counter, buf, bop, result, W, w, chunk_size);
       };
       
-      (w == W-1) ? task() : rt.silent_async(task);
+      rt.silent_async(task);
 
       std::advance(s_beg, chunk_size);
       std::advance(d_beg, chunk_size);
       curr_b += chunk_size;
     }
 
-    rt.corun();
+    detail::scan_blocks(rt, buf, bop, D_t(d_first), N);
   };
 }
 
@@ -419,7 +403,6 @@ auto make_transform_inclusive_scan_task(
       W = N;
     }
     std::vector<CachelineAligned<value_type>> buf(W);
-    std::atomic<size_t> counter(0);
 
     // set up the initial value for the first worker
     buf[0].data = std::move(init);
@@ -432,9 +415,7 @@ auto make_transform_inclusive_scan_task(
       chunk_size = std::min(Q + (w < R), N - curr_b);
 
       // block scan
-      auto task = [=, &rt, &bop, &uop, &buf, &counter] () mutable {
-        auto result = d_beg;
-
+      auto task = [=, &bop, &uop, &buf] () mutable {
         // local scan per worker
         auto& local = buf[w].data;
         *d_beg++ = local = (w == 0) ? bop(local, uop(*s_beg++)) : uop(*s_beg++);
@@ -442,18 +423,15 @@ auto make_transform_inclusive_scan_task(
         for(size_t i=1; i<chunk_size; i++){
           *d_beg++ = local = bop(local, uop(*s_beg++));
         }
-
-        // block scan
-        detail::scan_loop(rt, counter, buf, bop, result, W, w, chunk_size);
       };
       
-      (w == W-1) ? task() : rt.silent_async(task);
+      rt.silent_async(task);
 
       std::advance(s_beg, chunk_size);
       std::advance(d_beg, chunk_size);
       curr_b += chunk_size;
     }
-    rt.corun();
+    detail::scan_blocks(rt, buf, bop, D_t(d_first), N);
   };
 }
 
@@ -499,7 +477,6 @@ auto make_exclusive_scan_task(
     }
     
     std::vector<CachelineAligned<value_type>> buf(W);
-    std::atomic<size_t> counter(0);
 
     size_t Q = N/W;
     size_t R = N%W;
@@ -517,9 +494,7 @@ auto make_exclusive_scan_task(
       chunk_size = std::min(Q + (w < R), N - curr_b);
 
       // block scan
-      auto task = [=, &rt, &bop, &buf, &counter] () mutable {
-        auto result = d_beg;
-
+      auto task = [=, &bop, &buf] () mutable {
         // local scan per worker
         auto& local = buf[w].data;
 
@@ -529,18 +504,15 @@ auto make_exclusive_scan_task(
           *d_beg++ = std::move(v);
         }
         *d_beg++ = local;
-
-        // block scan
-        detail::scan_loop(rt, counter, buf, bop, result, W, w, chunk_size);
       };
       
-      (w == W-1) ? task() : rt.silent_async(task);
+      rt.silent_async(task);
 
       std::advance(s_beg, chunk_size);
       std::advance(d_beg, chunk_size);
       curr_b += chunk_size;
     }
-    rt.corun();
+    detail::scan_blocks(rt, buf, bop, D_t(d_first), N);
   };
 }
 
@@ -586,7 +558,6 @@ auto make_transform_exclusive_scan_task(
     }
 
     std::vector<CachelineAligned<value_type>> buf(W);
-    std::atomic<size_t> counter(0);
     
     size_t Q = N/W;
     size_t R = N%W;
@@ -604,9 +575,7 @@ auto make_transform_exclusive_scan_task(
       chunk_size = std::min(Q + (w < R), N - curr_b);
 
       // block scan
-      auto task = [=, &rt, &bop, &uop, &buf, &counter] () mutable {
-        auto result = d_beg;
-
+      auto task = [=, &bop, &uop, &buf] () mutable {
         // local scan per worker
         auto& local = buf[w].data;
 
@@ -616,18 +585,15 @@ auto make_transform_exclusive_scan_task(
           *d_beg++ = std::move(v);
         }
         *d_beg++ = local;
-
-        // block scan
-        detail::scan_loop(rt, counter, buf, bop, result, W, w, chunk_size);
       };
       
-      (w == W-1) ? task() : rt.silent_async(task);
+      rt.silent_async(task);
 
       std::advance(s_beg, chunk_size);
       std::advance(d_beg, chunk_size);
       curr_b += chunk_size;
     }
-    rt.corun();
+    detail::scan_blocks(rt, buf, bop, D_t(d_first), N);
   };
 }
 
