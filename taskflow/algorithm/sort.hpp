@@ -628,7 +628,8 @@ auto make_sort_task(B b, E e, C cmp) {
   
 template <InputIteratorLike B, InputIteratorLike E>
 auto make_sort_task(B beg, E end) {
-  using value_type = std::decay_t<decltype(*std::declval<B>())>;
+  using B_t = std::decay_t<std::unwrap_ref_decay_t<B>>;
+  using value_type = std::decay_t<std::iter_reference_t<B_t>>;
   return make_sort_task(beg, end, std::less<value_type>{});
 }
 
