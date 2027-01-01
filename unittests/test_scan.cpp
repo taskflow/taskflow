@@ -726,3 +726,21 @@ TEST_CASE("TransformedExclusiveScan.int*.8threads" * doctest::timeout(300)) {
 TEST_CASE("TransformedExclusiveScan.int*.12threads" * doctest::timeout(300)) {
   test_transform_exclusive_scan<int, std::multiplies<int>>(12);
 }
+
+TEST_CASE("TransformedInclusiveScan.WiderResult") {
+  std::vector<unsigned char> input(4, 20);
+  const std::vector<int> expected{400, 800, 1200, 1600};
+  auto square = [](unsigned char x) { return x * x; };
+
+  for(unsigned W : {1u, 2u}) {
+    CAPTURE(W);
+    std::vector<int> output(input.size());
+    tf::Executor executor(W);
+    tf::Taskflow taskflow;
+    taskflow.transform_inclusive_scan(
+      input.begin(), input.end(), output.begin(), std::plus<int>{}, square
+    );
+    executor.run(taskflow).get();
+    CHECK(output == expected);
+  }
+}
